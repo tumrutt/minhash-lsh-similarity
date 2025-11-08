@@ -49,4 +49,4 @@ def clean_data(src_path, dst_path):
                         ]).alias("message")
                     )]).select("message")
 
-    cleaned_df.write_csv(dst_path)
+    cleaned_df.write_csv(dst_path, include_header=False)
