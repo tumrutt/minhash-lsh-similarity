@@ -9,7 +9,6 @@ class LSH:
 
 
     def lsh_banding(self, signatures):
-        print(len(signatures[0]))
         assert len(signatures[0]) == self.bands * self.rows
 
         for doc_id, sig in enumerate(signatures):
