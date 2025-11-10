@@ -1,5 +1,7 @@
 import time
+import numpy as np
 from joblib import Parallel, delayed
+import argparse
 
 from parallel import get_chunk_boundaries, parallel_worker
 from lsh import LSH
@@ -7,11 +9,24 @@ from min_hash import MinHash
 
 
 def main():
-    n_workers = 8
-    k = 5
-    num_hashes = 100
+    parser = argparse.ArgumentParser(description="Parallel MinHash + LSH pipeline")
+    parser.add_argument("--workers", type=int, default=8, help="Number of parallel workers")
+    parser.add_argument("--k", type=int, default=5, help="Shingle size (k)")
+    parser.add_argument("--num-hashes", type=int, default=100, help="Number of MinHash functions")
+    parser.add_argument("--file", type=str, default="../data/cleaned_data.csv", help="Input file path")
+    parser.add_argument("--bands", type=int, default=10, help="Number of bands for LSH")
+    args = parser.parse_args()
+
+    n_workers = args.workers
+    k = args.k
+    num_hashes = args.num_hashes
     p = 2_147_483_647  # prime 2^31 - 1
-    file_path = "../data/cleaned_data.csv"
+    file_path = args.file
+    bands = args.bands
+    rows = num_hashes / bands
+
+    print(f"Running with: workers={n_workers}, k={k}, num_hashes={num_hashes}, "
+          f"bands={bands}, rows={rows}")
 
 
     start_time = time.time()
@@ -37,16 +52,30 @@ def main():
             if process_no == i:
                 all_signatures.extend(data)
                 i += 1
+
+    all_signatures = np.array(all_signatures)
+    n_docs, num_hashes = all_signatures.shape
+    banded_signatures = all_signatures.reshape(n_docs, bands, rows)
     print("Collecting the results took:", time.time() - start_time)
 
+    start = time.time()
 
     # Run LSH on all collected signatures
-    lsh =  LSH(10, 10)
-    lsh.lsh_banding(all_signatures)
-    candidates = lsh.collect_candidates()
-    print("Candidate pairs:", len(candidates))
-    print(candidates)
+    lsh =  LSH(bands, rows)
+    lsh_results = Parallel(n_jobs=n_workers)(
+        delayed(lsh.lsh_banding)(
+            banded_signatures[:, b, :], b
+        ) for b in range(bands)
+    )
 
+    all_buckets = []
+    for bucket in lsh_results:
+        all_buckets.append(bucket)
+
+    candidates = lsh.collect_candidates(all_buckets)
+    print("Candidate pairs:", len(candidates))  # 4620564
+
+    print("LSH took:", time.time() - start)
 
 
 if __name__ == "__main__":

@@ -5,25 +5,25 @@ class LSH:
     def __init__(self, bands, rows):
         self.bands = bands
         self.rows = rows
-        self.buckets = [defaultdict(set) for _ in range(self.bands)]
 
 
-    def lsh_banding(self, signatures):
-        assert len(signatures[0]) == self.bands * self.rows
+    def lsh_banding(self, signatures, b):
+        print(f"Processing band {b}...")
+
+        bucket = defaultdict(set)
 
         for doc_id, sig in enumerate(signatures):
-            for b in range(self.bands):
-                start = b * self.rows
-                end = start + self.rows
-                band_tuple = tuple(sig[start:end])
-                bucket_id = hash(band_tuple)
-                self.buckets[b][bucket_id].add(doc_id)
+            band_tuple = tuple(sig)
+            bucket_id = hash(band_tuple)
+            bucket[bucket_id].add(doc_id)
+
+        return bucket
 
 
-    def collect_candidates(self):
+    def collect_candidates(self, all_buckets):
         # collect candidate pairs (those that share a bucket)
         candidates = set()
-        for band in self.buckets:
+        for band in all_buckets:
             for docs_in_bucket in band.values():
                 if len(docs_in_bucket) > 1:
                     for d1, d2 in combinations(docs_in_bucket, 2):

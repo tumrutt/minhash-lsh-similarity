@@ -7,11 +7,23 @@ class Shingling:
         self.k = k
 
 
-    def letter_shingling(self, line):
-        return np.fromiter((xxhash.xxh3_64_intdigest(line[i:i + self.k]) for i in range(len(line) - self.k))
-                           , dtype=np.uint64).reshape(-1, 1)
+    def _letter_shingling(self, line):
+        return set((xxhash.xxh3_64_intdigest(line[i:i + self.k]) for i in range(len(line) - self.k)))
 
 
-    # def word_shingling(self):
-    #     with open(self.file_path) as f:
-    #         return ((xxhash.xxh3_64_intdigest(line[i:i + self.k]) for i in range(len(line) - self.k)) for line in f)
+    def _word_shingling(self, line):
+        words = line.split()
+
+        if len(words) < self.k:
+            return np.array([])
+
+        return set((xxhash.xxh3_64_intdigest(''.join(words[i:i + self.k])) for i in range(len(words) - self.k+1)))
+
+
+    def shingling(self, line, mode):
+        if mode == 'c':
+            return self._letter_shingling(line)
+        elif mode == 'w':
+            return self._word_shingling(line)
+        else:
+            raise ValueError

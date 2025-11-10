@@ -61,8 +61,11 @@ def parallel_worker(process_no, file_path, chunk_boundaries, k, p, hash_param_a,
 
         line_processed = 0
         while f.tell() < end:
-            shingle = s.letter_shingling(f.readline().decode('utf-8'))
-            chunk_signature_matrix.append(mh.get_signature_matrix(shingle))
+            shingle = s.shingling(f.readline().decode('utf-8'), 'w')
+            if len(shingle) == 0:
+                line_processed += 1
+                continue
+            chunk_signature_matrix.append(mh.get_signature(shingle))
 
             line_processed += 1
             if line_processed % 10_000 == 0:
