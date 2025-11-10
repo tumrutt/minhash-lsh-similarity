@@ -47,11 +47,11 @@ def get_chunk_boundaries(file_path, n_chunks):
     return chunk_boundaries
 
 
-def parallel_worker(process_no, file_path, chunk_boundaries, k, p, hash_param_a, hash_param_b):
+def parallel_worker(process_no, file_path, chunk_boundaries, k, m, p, hash_param_a, hash_param_b):
     print(f"Processing process no: {process_no}")
 
     start, end = chunk_boundaries
-    s = Shingling(k)
+    s = Shingling(k, m)
     mh = MinHash(hash_param_a, hash_param_b, p)
 
     chunk_signature_matrix = []
@@ -61,7 +61,7 @@ def parallel_worker(process_no, file_path, chunk_boundaries, k, p, hash_param_a,
 
         line_processed = 0
         while f.tell() < end:
-            shingle = s.shingling(f.readline().decode('utf-8'), 'w')
+            shingle = s.shingling(f.readline().decode('utf-8'))
             if len(shingle) == 0:
                 line_processed += 1
                 continue

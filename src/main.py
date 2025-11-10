@@ -15,17 +15,22 @@ def main():
     parser.add_argument("--num-hashes", type=int, default=100, help="Number of MinHash functions")
     parser.add_argument("--file", type=str, default="../data/cleaned_data.csv", help="Input file path")
     parser.add_argument("--bands", type=int, default=10, help="Number of bands for LSH")
+    parser.add_argument("--mode", type=str, default='w', help="Shingling mode word or character (w/c)")
     args = parser.parse_args()
 
     n_workers = args.workers
     k = args.k
+    m = args.mode
     num_hashes = args.num_hashes
     p = 2_147_483_647  # prime 2^31 - 1
     file_path = args.file
     bands = args.bands
-    rows = num_hashes / bands
+    rows = num_hashes // bands
 
-    print(f"Running with: workers={n_workers}, k={k}, num_hashes={num_hashes}, "
+    if bands * rows != num_hashes:
+        raise ValueError(f"bands * rows must be equal to num_hashes ({num_hashes})")
+
+    print(f"Running with: workers={n_workers}, mode={m}, k={k}, num_hashes={num_hashes}, "
           f"bands={bands}, rows={rows}")
 
 
@@ -37,7 +42,7 @@ def main():
 
     results = Parallel(n_jobs=n_workers)(
         delayed(parallel_worker) (
-            process_no, file_path, chunk_boundaries, k, p, hash_param_a, hash_param_b
+            process_no, file_path, chunk_boundaries, k, m, p, hash_param_a, hash_param_b
         ) for process_no, chunk_boundaries in enumerate(chunk_boundaries)
     )
 
@@ -79,4 +84,6 @@ def main():
 
 
 if __name__ == "__main__":
+    start = time.time()
     main()
+    print("Total time taken: ", time.time() - start)

@@ -3,8 +3,9 @@ import numpy as np
 
 
 class Shingling:
-    def __init__(self, k):
+    def __init__(self, k, mode):
         self.k = k
+        self.mode = mode
 
 
     def _letter_shingling(self, line):
@@ -20,10 +21,10 @@ class Shingling:
         return set((xxhash.xxh3_64_intdigest(''.join(words[i:i + self.k])) for i in range(len(words) - self.k+1)))
 
 
-    def shingling(self, line, mode):
-        if mode == 'c':
+    def shingling(self, line):
+        if self.mode == 'c':
             return self._letter_shingling(line)
-        elif mode == 'w':
+        elif self.mode == 'w':
             return self._word_shingling(line)
         else:
             raise ValueError
