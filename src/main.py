@@ -60,7 +60,6 @@ def main():
                     i += 1
     
         all_signatures = np.array(all_signatures)
-        print(all_signatures.shape)
         n_docs, num_hashes = all_signatures.shape
         banded_signatures = all_signatures.reshape(n_docs, bands, rows)
         print("Collecting the results took:", time.time() - start_time)
@@ -79,8 +78,8 @@ def main():
         for bucket in lsh_results:
             all_buckets.append(bucket)
 
-    candidates = lsh.collect_candidates(all_buckets)
-    print("Candidate pairs:", len(candidates))  # 4620564
+    candidates = lsh.collect_clusters(all_buckets)
+    print("Candidate clusters:", len(candidates))  # 4620564
 
     print("LSH took:", time.time() - start)
 
