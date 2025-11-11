@@ -40,42 +40,44 @@ def main():
     hash_param_a, hash_param_b = MinHash.generate_hash_parameters(num_hashes, p)
     chunk_boundaries = get_chunk_boundaries(file_path, n_workers)
 
-    results = Parallel(n_jobs=n_workers)(
-        delayed(parallel_worker) (
-            process_no, file_path, chunk_boundaries, k, m, p, hash_param_a, hash_param_b
-        ) for process_no, chunk_boundaries in enumerate(chunk_boundaries)
-    )
-
-    print("Shingle + MinHash took:", time.time() - start_time)
-
-
-    start_time = time.time()
-    all_signatures = []
-    i = 0
-    while i < n_workers:
-        for process_no, data in results:
-            if process_no == i:
-                all_signatures.extend(data)
-                i += 1
-
-    all_signatures = np.array(all_signatures)
-    n_docs, num_hashes = all_signatures.shape
-    banded_signatures = all_signatures.reshape(n_docs, bands, rows)
-    print("Collecting the results took:", time.time() - start_time)
-
-    start = time.time()
-
-    # Run LSH on all collected signatures
-    lsh =  LSH(bands, rows)
-    lsh_results = Parallel(n_jobs=n_workers)(
-        delayed(lsh.lsh_banding)(
-            banded_signatures[:, b, :], b
-        ) for b in range(bands)
-    )
-
-    all_buckets = []
-    for bucket in lsh_results:
-        all_buckets.append(bucket)
+    with Parallel(n_jobs=n_workers) as parallel:  # make joblib reuse workers
+        results = parallel(
+            delayed(parallel_worker) (
+                process_no, file_path, chunk_boundaries, k, m, p, hash_param_a, hash_param_b
+            ) for process_no, chunk_boundaries in enumerate(chunk_boundaries)
+        )
+    
+        print("Shingle + MinHash took:", time.time() - start_time)
+    
+    
+        start_time = time.time()
+        all_signatures = []
+        i = 0
+        while i < n_workers:
+            for process_no, data in results:
+                if process_no == i:
+                    all_signatures.extend(data)
+                    i += 1
+    
+        all_signatures = np.array(all_signatures)
+        print(all_signatures.shape)
+        n_docs, num_hashes = all_signatures.shape
+        banded_signatures = all_signatures.reshape(n_docs, bands, rows)
+        print("Collecting the results took:", time.time() - start_time)
+    
+        start = time.time()
+    
+        # Run LSH on all collected signatures
+        lsh =  LSH(bands, rows)
+        lsh_results = parallel(
+            delayed(lsh.lsh_banding)(
+                banded_signatures[:, b, :]
+            ) for b in range(bands)
+        )
+    
+        all_buckets = []
+        for bucket in lsh_results:
+            all_buckets.append(bucket)
 
     candidates = lsh.collect_candidates(all_buckets)
     print("Candidate pairs:", len(candidates))  # 4620564

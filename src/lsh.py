@@ -7,9 +7,7 @@ class LSH:
         self.rows = rows
 
 
-    def lsh_banding(self, signatures, b):
-        print(f"Processing band {b}...")
-
+    def lsh_banding(self, signatures):
         bucket = defaultdict(set)
 
         for doc_id, sig in enumerate(signatures):
